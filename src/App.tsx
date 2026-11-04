@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { audioEngine } from "./audio/AudioEngine";
+import CameraPreview from "./components/camera/CameraPreview";
 
 const notes = [
   { label: "C4", note: "C4" },
@@ -85,6 +86,11 @@ function App() {
           </button>
         ))}
       </div>
+
+      <hr style={{ margin: "40px 0" }} />
+
+      <CameraPreview />
+
     </main>
   );
 }
