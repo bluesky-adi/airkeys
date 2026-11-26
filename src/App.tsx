@@ -2,95 +2,67 @@
 import { useState } from "react";
 import { audioEngine } from "./audio/AudioEngine";
 import CameraPreview from "./components/camera/CameraPreview";
-
-const notes = [
-  { label: "C4", note: "C4" },
-  { label: "D4", note: "D4" },
-  { label: "E4", note: "E4" },
-  { label: "F4", note: "F4" },
-  { label: "G4", note: "G4" },
-  { label: "A4", note: "A4" },
-  { label: "B4", note: "B4" },
-  { label: "C5", note: "C5" },
-];
+import "./App.css";
 
 function App() {
   const [ready, setReady] = useState(false);
-  const [activeNotes, setActiveNotes] = useState<string[]>([]);
+  const [initializing, setInitializing] = useState(false);
+  const [error, setError] = useState("");
 
   async function initializeAudio() {
-    await audioEngine.initialize();
-    setReady(true);
-  }
+    if (ready || initializing) return;
 
-  function playNote(note: string) {
-    if (!ready) return;
+    setInitializing(true);
+    setError("");
 
-    audioEngine.playNote(note);
-
-    setActiveNotes((current) =>
-      current.includes(note) ? current : [...current, note]
-    );
-  }
-
-  function releaseNote(note: string) {
-    audioEngine.releaseNote(note);
-
-    setActiveNotes((current) =>
-      current.filter((active) => active !== note)
-    );
+    try {
+      await audioEngine.initialize();
+      setReady(true);
+    } catch (err) {
+      console.error("Audio initialization failed:", err);
+      setError("Audio couldn't start. Please try again.");
+    } finally {
+      setInitializing(false);
+    }
   }
 
   return (
-    <main style={{ padding: "40px", fontFamily: "sans-serif" }}>
-      <h1>AirKeys</h1>
-      <p>Audio Engine Prototype</p>
+    <main className="airkeys-app">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="AirKeys home">
+          <span className="brand-mark">a.</span>
+          <span className="brand-name">airkeys</span>
+          <span className="brand-edition">GESTURE MUSIC LAB</span>
+        </a>
 
-      {!ready ? (
-        <button onClick={initializeAudio}>
-          Initialize Audio
-        </button>
-      ) : (
-        <p>Audio Engine Ready</p>
-      )}
+        <div className="topbar-center">
+          <span className="topbar-symbol">✳</span>
+          <span>MAKE MUSIC WITH MOVEMENT</span>
+        </div>
 
-      <div
-        style={{
-          display: "flex",
-          gap: "8px",
-          marginTop: "30px",
-          flexWrap: "wrap",
-        }}
-      >
-        {notes.map(({ label, note }) => (
-          <button
-            key={note}
-            disabled={!ready}
-            onPointerDown={() => playNote(note)}
-            onPointerUp={() => releaseNote(note)}
-            onPointerLeave={() => releaseNote(note)}
-            onContextMenu={(event) => event.preventDefault()}
-            style={{
-              width: "65px",
-              height: "150px",
-              background: activeNotes.includes(note)
-                ? "#b6a0ff"
-                : "white",
-              border: "1px solid #999",
-              borderRadius: "6px",
-              cursor: ready ? "pointer" : "not-allowed",
-              fontSize: "16px",
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        <div className="audio-status">
+          <span className={ready ? "status-light ready" : "status-light"} />
+          <span className="audio-status-label">
+            {ready ? "AUDIO READY" : "AUDIO SLEEPING"}
+          </span>
 
-      <hr style={{ margin: "40px 0" }} />
+          {!ready && (
+            <button
+              className="audio-start"
+              onClick={initializeAudio}
+              disabled={initializing}
+            >
+              {initializing ? "Waking..." : "Enable sound ↗"}
+            </button>
+          )}
+        </div>
+      </header>
 
-      <CameraPreview />
+      {error && <div className="app-error">{error}</div>}
 
+      <section className="workspace">
+        <CameraPreview audioReady={ready} />
+      </section>
     </main>
   );
 }

@@ -7,20 +7,12 @@ export interface PianoZone {
   endX: number;
 }
 
-const NOTE_NAMES = [
-  "C",
-  "C#",
-  "D",
-  "D#",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "G#",
-  "A",
-  "A#",
-  "B",
-];
+export const NOTE_NAMES = [
+  "C", "C#", "D", "D#", "E", "F",
+  "F#", "G", "G#", "A", "A#", "B",
+] as const;
+
+export type RootNote = (typeof NOTE_NAMES)[number];
 
 export type ScaleName =
   | "chromatic"
@@ -28,7 +20,7 @@ export type ScaleName =
   | "minor"
   | "pentatonic";
 
-const SCALE_INTERVALS: Record<ScaleName, number[]> = {
+export const SCALE_INTERVALS: Record<ScaleName, number[]> = {
   chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   major: [0, 2, 4, 5, 7, 9, 11],
   minor: [0, 2, 3, 5, 7, 8, 10],
@@ -38,16 +30,20 @@ const SCALE_INTERVALS: Record<ScaleName, number[]> = {
 export function createPianoZones(
   startMidi = 48,
   endMidi = 72,
-  scale: ScaleName = "chromatic"
+  scale: ScaleName = "chromatic",
+  rootNote: RootNote = "C"
 ): PianoZone[] {
+  const rootPitchClass = NOTE_NAMES.indexOf(rootNote);
   const allowedIntervals = SCALE_INTERVALS[scale];
 
   const notes: number[] = [];
 
   for (let midi = startMidi; midi <= endMidi; midi++) {
     const pitchClass = midi % 12;
+    const relativePitch =
+      (pitchClass - rootPitchClass + 12) % 12;
 
-    if (allowedIntervals.includes(pitchClass)) {
+    if (allowedIntervals.includes(relativePitch)) {
       notes.push(midi);
     }
   }
